@@ -1,18 +1,16 @@
+
 package com.example.mymusicplayer
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.Service
+import android.app.*
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
-import android.net.Uri
 
 class PlaybackService : Service() {
+
     private var player: MediaPlayer? = null
     private var currentTitle = "My Music Player"
     private val channelId = "music_playback"
@@ -22,103 +20,185 @@ class PlaybackService : Service() {
         createChannel()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int
+    ): Int {
+
         when (intent?.action) {
+
             ACTION_PLAY -> {
-                val uri = intent.getStringExtra(EXTRA_URI)?.let(Uri::parse)
-                currentTitle = intent.getStringExtra(EXTRA_TITLE) ?: "Unknown song"
-                if (uri != null) play(uri)
+                val uri = intent.getStringExtra(EXTRA_URI)?.let {
+                    Uri.parse(it)
+                }
+
+                currentTitle =
+                    intent.getStringExtra(EXTRA_TITLE) ?: "Unknown song"
+
+                if (uri != null) {
+                    playSong(uri)
+                }
             }
+
             ACTION_PAUSE -> {
-                if (player?.isPlaying == true) player?.pause()
+                if (player?.isPlaying == true) {
+                    player?.pause()
+                }
                 updateNotification()
             }
+
             ACTION_RESUME -> {
-                player?.start()
+                try {
+                    player?.start()
+                } catch (_: Exception) {
+                }
                 updateNotification()
             }
+
             ACTION_STOP -> {
-                stopPlayback()
+                releasePlayer()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
         }
+
         return START_NOT_STICKY
     }
 
-    private fun play(uri: Uri) {
-        player?.release()
-        player = MediaPlayer().apply {
-            setAudioAttributes(
+    private fun playSong(uri: Uri) {
+
+        // បង្ហាញ Notification មុនពេលបង្កើត Player ថ្មី
+        startForeground(
+            NOTIFICATION_ID,
+            buildNotification()
+        )
+
+        // បញ្ឈប់ និងបញ្ចេញ Player ចាស់
+        releasePlayer()
+
+        val newPlayer = MediaPlayer()
+        player = newPlayer
+
+        try {
+            newPlayer.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
-            setOnPreparedListener {
-                it.start()
-                updateNotification()
+
+            newPlayer.setOnPreparedListener { mp ->
+                if (player === mp) {
+                    try {
+                        mp.start()
+                        updateNotification()
+                    } catch (_: Exception) {
+                        releasePlayer()
+                    }
+                }
             }
-            setOnCompletionListener { updateNotification() }
-            setOnErrorListener { _, _, _ ->
-                stopPlayback()
+
+            newPlayer.setOnCompletionListener { mp ->
+                if (player === mp) {
+                    releasePlayer()
+                    updateNotification()
+                }
+            }
+
+            newPlayer.setOnErrorListener { mp, _, _ ->
+                if (player === mp) {
+                    releasePlayer()
+                    updateNotification()
+                }
                 true
             }
-            try {
-                setDataSource(this@PlaybackService, uri)
-                startForeground(NOTIFICATION_ID, buildNotification())
-                prepareAsync()
-            } catch (_: Exception) {
-                stopPlayback()
-                stopForeground(STOP_FOREGROUND_REMOVE)
+
+            newPlayer.setDataSource(this, uri)
+            newPlayer.prepareAsync()
+
+        } catch (_: Exception) {
+            if (player === newPlayer) {
+                releasePlayer()
             }
+            updateNotification()
         }
     }
 
-    private fun stopPlayback() {
-        try { player?.stop() } catch (_: Exception) {}
-        player?.release()
+    private fun releasePlayer() {
+        val oldPlayer = player
         player = null
+
+        try {
+            oldPlayer?.setOnPreparedListener(null)
+            oldPlayer?.setOnCompletionListener(null)
+            oldPlayer?.setOnErrorListener(null)
+            oldPlayer?.reset()
+            oldPlayer?.release()
+        } catch (_: Exception) {
+        }
     }
 
     private fun createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(
-                channelId, "Music playback", NotificationManager.IMPORTANCE_LOW
+                channelId,
+                "Music playback",
+                NotificationManager.IMPORTANCE_LOW
             )
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+
+            getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
         }
     }
 
     private fun buildNotification(): Notification {
+
         val openApp = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                PendingIntent.FLAG_IMMUTABLE
         )
-        val isPlaying = player?.isPlaying == true
-        val toggleIntent = Intent(this, PlaybackService::class.java).apply {
-            action = if (isPlaying) ACTION_PAUSE else ACTION_RESUME
+
+        val playing = player?.isPlaying == true
+
+        val actionIntent = Intent(
+            this,
+            PlaybackService::class.java
+        ).apply {
+            action = if (playing) ACTION_PAUSE else ACTION_RESUME
         }
-        val toggle = PendingIntent.getService(
-            this, 1, toggleIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+        val actionPending = PendingIntent.getService(
+            this,
+            1,
+            actionIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                PendingIntent.FLAG_IMMUTABLE
         )
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(this, channelId)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+
         return builder
             .setContentTitle(currentTitle)
             .setContentText("My Music Player")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(openApp)
-            .setOngoing(isPlaying)
+            .setOngoing(playing)
             .addAction(
-                if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (isPlaying) "Pause" else "Play",
-                toggle
+                if (playing)
+                    android.R.drawable.ic_media_pause
+                else
+                    android.R.drawable.ic_media_play,
+                if (playing) "Pause" else "Play",
+                actionPending
             )
             .build()
     }
@@ -129,7 +209,7 @@ class PlaybackService : Service() {
     }
 
     override fun onDestroy() {
-        stopPlayback()
+        releasePlayer()
         super.onDestroy()
     }
 
@@ -140,8 +220,10 @@ class PlaybackService : Service() {
         const val ACTION_PAUSE = "com.example.mymusicplayer.PAUSE"
         const val ACTION_RESUME = "com.example.mymusicplayer.RESUME"
         const val ACTION_STOP = "com.example.mymusicplayer.STOP"
+
         const val EXTRA_URI = "uri"
         const val EXTRA_TITLE = "title"
+
         const val NOTIFICATION_ID = 101
     }
 }
