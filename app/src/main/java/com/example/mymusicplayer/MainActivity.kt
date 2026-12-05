@@ -491,11 +491,46 @@ class MainActivity : Activity() {
         scroll.addView(listBox)
 
         root.addView(
-            scroll,
-            LinearLayout.LayoutParams(-1, 0, 1f)
-        )
+    scroll,
+    LinearLayout.LayoutParams(-1, 0, 1f)
+)
 
-        setContentView(root)
+// AUTO HIDE / AUTO SHOW
+var compactMode = false
+
+fun setCompactMode(compact: Boolean) {
+    if (compactMode == compact) return
+
+    compactMode = compact
+
+    val visibility =
+        if (compact) View.GONE else View.VISIBLE
+
+    header.visibility = visibility
+    nowCard.visibility = visibility
+    controls.visibility = visibility
+    modes.visibility = visibility
+    tools.visibility = visibility
+}
+
+scroll.setOnScrollChangeListener {
+        _: View,
+        _: Int,
+        scrollY: Int,
+        _: Int,
+        oldScrollY: Int ->
+
+    if (scrollY > oldScrollY + dp(4)) {
+        setCompactMode(true)
+    } else if (
+        scrollY < oldScrollY - dp(4) ||
+        scrollY <= dp(4)
+    ) {
+        setCompactMode(false)
+    }
+}
+
+setContentView(root)
     }
 
     private fun requestPermissionsIfNeeded() {
