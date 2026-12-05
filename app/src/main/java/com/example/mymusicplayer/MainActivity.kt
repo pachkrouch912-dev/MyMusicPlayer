@@ -192,101 +192,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun buildUi() {
-
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(8))
-            setBackgroundColor(bg)
-        }
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, dp(12))
-        }
-
-        header.addView(
-            text("MY MUSIC PLAYER", 21f, white).apply {
-                gravity = Gravity.CENTER
-                typeface = Typeface.DEFAULT_BOLD
-                letterSpacing = 0.08f
-            }
-        )
-
-        header.addView(
-            text("OFFLINE MUSIC  •  NO ADS", 10f, muted).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(3), 0, 0)
-                letterSpacing = 0.12f
-            }
-        )
-
-        root.addView(header)
-
-        val nowCard = makeCard()
-
-        val nowLabel = text("NOW PLAYING", 10f, accent2).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            letterSpacing = 0.15f
-        }
-
-        nowCard.addView(nowLabel)
-
-        cover = ImageView(this).apply {
-            background = rounded(cardLight, 22)
-            setImageResource(android.R.drawable.ic_media_play)
-            setColorFilter(Color.rgb(170, 175, 195))
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            clipToOutline = true
-        }
-
-        nowCard.addView(
-            cover,
-            LinearLayout.LayoutParams(dp(190), dp(190)).apply {
-                gravity = Gravity.CENTER
-                topMargin = dp(12)
-                bottomMargin = dp(12)
-            }
-        )
-
-        songTitle = text("Choose a song", 19f, white).apply {
-            gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 2
-        }
-
-        artistText = text("Your music library", 12f, muted).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(5), 0, dp(8))
-        }
-
-        nowCard.addView(songTitle)
-        nowCard.addView(artistText)
-
-        seek = SeekBar(this).apply {
-            progressTintList =
-                android.content.res.ColorStateList.valueOf(accent)
-            thumbTintList =
-                android.content.res.ColorStateList.valueOf(white)
-            progressBackgroundTintList =
-                android.content.res.ColorStateList.valueOf(cardLight)
-
-            setOnSeekBarChangeListener(
-                object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(
-                        s: SeekBar?,
-                        progress: Int,
-                        fromUser: Boolean
-                    ) {}
-
-                    override fun onStartTrackingTouch(s: SeekBar?) {}
-
-                    override fun onStopTrackingTouch(s: SeekBar?) {
-                        if (player?.isCommandAvailable(
-                                Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM
-                            ) == true
+    
                         ) {
                             player?.seekTo(s?.progress?.toLong() ?: 0L)
                         }
@@ -404,134 +310,345 @@ class MainActivity : Activity() {
             button("♫ Playlist") {
                 showPlaylistDialog()
             },
-            weightParams()
-        )
 
-        tools.addView(
-            button("≋ Equalizer") {
-                showEqualizer()
-            },
-            weightParams()
-        )
+            
+private fun buildUi() {
 
-        root.addView(tools)
+    root = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(8), dp(12), dp(5))
+        setBackgroundColor(bg)
+    }
 
-        searchBox = EditText(this).apply {
-            hint = "⌕  Search your songs..."
-            setHintTextColor(muted)
-            setTextColor(white)
-            textSize = 13f
-            setSingleLine(true)
-            background = rounded(cardColor, 15)
-            setPadding(dp(14), 0, dp(14), 0)
+    // HEADER
+    val header = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(3), dp(2), dp(3), dp(7))
+    }
 
-            addTextChangedListener(
-                SimpleTextWatcher {
-                    renderList()
-                }
-            )
+    header.addView(
+        text("MY MUSIC PLAYER", 18f, white).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.04f
+        },
+        LinearLayout.LayoutParams(0, -2, 1f)
+    )
+
+    header.addView(
+        text("OFFLINE • NO ADS", 9f, muted)
+    )
+
+    root.addView(header)
+
+    // COMPACT NOW PLAYING
+    val nowCard = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(10), dp(9), dp(10), dp(8))
+        background = rounded(cardColor, 18)
+    }
+
+    val topRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+
+    cover = ImageView(this).apply {
+        background = rounded(cardLight, 14)
+        setImageResource(android.R.drawable.ic_media_play)
+        setColorFilter(Color.rgb(170, 175, 195))
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        clipToOutline = true
+    }
+
+    topRow.addView(
+        cover,
+        LinearLayout.LayoutParams(dp(76), dp(76))
+    )
+
+    val info = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(11), 0, 0, 0)
+    }
+
+    info.addView(
+        text("NOW PLAYING", 9f, accent2).apply {
+            typeface = Typeface.DEFAULT_BOLD
         }
+    )
 
-        root.addView(
-            searchBox,
-            LinearLayout.LayoutParams(-1, dp(48)).apply {
-                topMargin = dp(5)
-                bottomMargin = dp(5)
+    songTitle = text("Choose a song", 15f, white).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setPadding(0, dp(3), 0, 0)
+    }
+
+    artistText = text("Your music library", 11f, muted).apply {
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setPadding(0, dp(2), 0, 0)
+    }
+
+    info.addView(songTitle)
+    info.addView(artistText)
+
+    topRow.addView(
+        info,
+        LinearLayout.LayoutParams(0, -2, 1f)
+    )
+
+    nowCard.addView(topRow)
+
+    seek = SeekBar(this).apply {
+        progressTintList =
+            android.content.res.ColorStateList.valueOf(accent)
+        thumbTintList =
+            android.content.res.ColorStateList.valueOf(white)
+        progressBackgroundTintList =
+            android.content.res.ColorStateList.valueOf(cardLight)
+
+        setPadding(0, 0, 0, 0)
+
+        setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(
+                    s: SeekBar?,
+                    progress: Int,
+                    fromUser: Boolean
+                ) {}
+
+                override fun onStartTrackingTouch(s: SeekBar?) {}
+
+                override fun onStopTrackingTouch(s: SeekBar?) {
+                    if (player?.isCommandAvailable(
+                            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM
+                        ) == true
+                    ) {
+                        player?.seekTo(s?.progress?.toLong() ?: 0L)
+                    }
+                }
             }
         )
+    }
 
-        val sortRow = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
+    nowCard.addView(
+        seek,
+        LinearLayout.LayoutParams(-1, dp(25))
+    )
+
+    timeText = text("0:00 / 0:00", 9f, muted).apply {
+        gravity = Gravity.END
+    }
+
+    nowCard.addView(timeText)
+
+    root.addView(nowCard)
+
+    // PLAYBACK CONTROLS
+    val controls = LinearLayout(this).apply {
+        gravity = Gravity.CENTER
+        setPadding(0, dp(3), 0, dp(2))
+    }
+
+    controls.addView(
+        button("⏮") {
+            player?.seekToPreviousMediaItem()
+        },
+        weightParams(42)
+    )
+
+    playButton = Button(this).apply {
+        text = "▶"
+        textSize = 23f
+        isAllCaps = false
+        setTextColor(white)
+        background = gradientBackground()
+        minHeight = dp(45)
+        minimumHeight = dp(45)
+        setPadding(0, 0, 0, 0)
+
+        setOnClickListener {
+            if (player?.isPlaying == true) {
+                player?.pause()
+            } else {
+                player?.play()
+            }
+        }
+    }
+
+    controls.addView(
+        playButton,
+        LinearLayout.LayoutParams(dp(72), dp(45)).apply {
+            setMargins(dp(8), 0, dp(8), 0)
+        }
+    )
+
+    controls.addView(
+        button("⏭") {
+            player?.seekToNextMediaItem()
+        },
+        weightParams(42)
+    )
+
+    root.addView(controls)
+
+    // SMALL ICON BUTTONS
+    val modes = LinearLayout(this).apply {
+        gravity = Gravity.CENTER
+    }
+
+    shuffleButton = button("⇄") {
+        shuffle = !shuffle
+        player?.shuffleModeEnabled = shuffle
+        shuffleButton.text = if (shuffle) "🔀" else "⇄"
+        shuffleButton.alpha = if (shuffle) 1f else 0.65f
+    }
+
+    repeatButton = button("↻") {
+        repeatMode = when (repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
         }
 
-        sortRow.addView(
-            button("A–Z") {
-                allSongs.sortBy {
-                    it.title.lowercase(Locale.getDefault())
-                }
-                renderList()
-            },
-            weightParams(40)
-        )
+        player?.repeatMode = repeatMode
 
-        sortRow.addView(
-            button("Artist") {
-                allSongs.sortBy {
-                    it.artist.lowercase(Locale.getDefault())
-                }
-                renderList()
-            },
-            weightParams(40)
-        )
-
-        sortRow.addView(
-            button("Recently added") {
-                allSongs.sortByDescending { it.id }
-                renderList()
-            },
-            weightParams(40)
-        )
-
-        root.addView(sortRow)
-
-        root.addView(
-            sectionTitle("YOUR MUSIC")
-        )
-
-        val scroll = ScrollView(this).apply {
-            isFillViewport = false
-            clipToPadding = false
+        repeatButton.text = when (repeatMode) {
+            Player.REPEAT_MODE_ALL -> "🔁"
+            Player.REPEAT_MODE_ONE -> "1"
+            else -> "↻"
         }
 
-        listBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, dp(12))
+        repeatButton.alpha =
+            if (repeatMode == Player.REPEAT_MODE_OFF) 0.65f else 1f
+    }
+
+    favoriteButton = button("♡") {
+        toggleFavorite()
+    }
+
+    modes.addView(shuffleButton, weightParams(38))
+    modes.addView(repeatButton, weightParams(38))
+    modes.addView(favoriteButton, weightParams(38))
+
+    modes.addView(
+        button("♥") {
+            isFavoriteFilter = !isFavoriteFilter
+            renderList()
+        },
+        weightParams(38)
+    )
+
+    modes.addView(
+        button("♫") {
+            showPlaylistDialog()
+        },
+        weightParams(38)
+    )
+
+    modes.addView(
+        button("≋") {
+            showEqualizer()
+        },
+        weightParams(38)
+    )
+
+    root.addView(modes)
+
+    // SEARCH
+    searchBox = EditText(this).apply {
+        hint = "⌕  Search your songs..."
+        setHintTextColor(muted)
+        setTextColor(white)
+        textSize = 13f
+        setSingleLine(true)
+        background = rounded(cardColor, 13)
+        setPadding(dp(12), 0, dp(12), 0)
+
+        addTextChangedListener(
+            SimpleTextWatcher {
+                renderList()
+            }
+        )
+    }
+
+    root.addView(
+        searchBox,
+        LinearLayout.LayoutParams(-1, dp(42)).apply {
+            topMargin = dp(5)
+            bottomMargin = dp(3)
         }
+    )
 
-        scroll.addView(listBox)
+    // SORT
+    val sortRow = LinearLayout(this).apply {
+        gravity = Gravity.CENTER
+    }
 
-        root.addView(
-    scroll,
-    LinearLayout.LayoutParams(-1, 0, 1f)
-)
+    sortRow.addView(
+        button("A–Z") {
+            allSongs.sortBy {
+                it.title.lowercase(Locale.getDefault())
+            }
+            renderList()
+        },
+        weightParams(34)
+    )
 
-// AUTO HIDE / AUTO SHOW
-var compactMode = false
+    sortRow.addView(
+        button("Artist") {
+            allSongs.sortBy {
+                it.artist.lowercase(Locale.getDefault())
+            }
+            renderList()
+        },
+        weightParams(34)
+    )
 
-fun setCompactMode(compact: Boolean) {
-    if (compactMode == compact) return
+    sortRow.addView(
+        button("Recent") {
+            allSongs.sortByDescending { it.id }
+            renderList()
+        },
+        weightParams(34)
+    )
 
-    compactMode = compact
+    root.addView(sortRow)
 
-    val visibility =
-        if (compact) View.GONE else View.VISIBLE
+    // SONG LIST TITLE
+    root.addView(
+        text("YOUR MUSIC", 14f, white).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(3), dp(7), 0, dp(5))
+        }
+    )
 
-    header.visibility = visibility
-    nowCard.visibility = visibility
-    controls.visibility = visibility
-    modes.visibility = visibility
-    tools.visibility = visibility
+    // INDEPENDENT SONG LIST SCROLL
+    val scroll = ScrollView(this).apply {
+        isFillViewport = false
+        clipToPadding = false
+        overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        isVerticalScrollBarEnabled = true
+    }
+
+    listBox = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, 0, 0, dp(12))
+    }
+
+    scroll.addView(listBox)
+
+    root.addView(
+        scroll,
+        LinearLayout.LayoutParams(-1, 0, 1f)
+    )
+
+    // NO AUTO HIDE - PLAYER STAYS FIXED
+    setContentView(root)
 }
 
-scroll.setOnScrollChangeListener {
-        _: View,
-        _: Int,
-        scrollY: Int,
-        _: Int,
-        oldScrollY: Int ->
-
-    if (scrollY > oldScrollY + dp(4)) {
-        setCompactMode(true)
-    } else if (
-        scrollY < oldScrollY - dp(4) ||
-        scrollY <= dp(4)
-    ) {
-        setCompactMode(false)
-    }
-}
-
-setContentView(root)
-    }
 
     private fun requestPermissionsIfNeeded() {
         val permissions = mutableListOf<String>()
