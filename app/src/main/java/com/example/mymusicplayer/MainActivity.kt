@@ -1038,9 +1038,9 @@ private fun buildUi() {
 
         favoriteButton.text =
             if (getFavorites().contains(song.id)) {
-                "♥ Favorite"
+                "♥"
             } else {
-                "♡ Favorite"
+                "♡"
             }
 
         executor.execute {
@@ -1094,9 +1094,9 @@ private fun buildUi() {
 
         favoriteButton.text =
             if (favorites.contains(song.id)) {
-                "♥ Favorite"
+                "♥"
             } else {
-                "♡ Favorite"
+                "♡"
             }
 
         renderList()
